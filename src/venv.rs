@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::process::Command;
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 #[derive(Debug, Error)]
 pub enum VenvError {
     #[error("IO error: {0}")]
@@ -31,7 +34,11 @@ impl VenvManager {
         let venv_path = project_root.join(venv_name);
         let py_bin = python_executable.unwrap_or("python3");
 
-        let status = Command::new(py_bin)
+        let mut cmd = Command::new(py_bin);
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        let status = cmd
             .arg("-m")
             .arg("venv")
             .arg(&venv_path)

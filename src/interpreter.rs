@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::{debug, info, instrument};
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 use crate::error::EngineError;
 
 type Result<T> = std::result::Result<T, EngineError>;
@@ -118,6 +121,9 @@ impl InterpreterScanner {
             .stderr(Stdio::null())
             .kill_on_drop(true);
 
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
         let output = tokio::time::timeout(Duration::from_secs(5), cmd.output())
             .await
             .map_err(|_| EngineError::Config("Conda command timed out".into()))??;
@@ -192,6 +198,9 @@ print(json.dumps(data))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
 
         let output = tokio::time::timeout(Duration::from_secs(3), cmd.output())
             .await
